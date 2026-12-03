@@ -60,7 +60,7 @@
         </div>
         <div>
           <h1 class="text-sm sm:text-base font-extrabold tracking-tight bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 bg-clip-text text-transparent">
-            BIOBUZZ™ DUAL SCOUT
+            BIOBUZZ™ HIVE SCOUT
           </h1>
           <p class="text-[11px] text-slate-400 flex items-center gap-1.5" id="cloud-status">
             <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> กำลังเชื่อมต่อ Cloud...
@@ -150,14 +150,13 @@
               <th class="p-3">อันดับ / ทีม</th>
               <th class="p-3 text-center">แมตช์</th>
               <th class="p-3 text-right text-emerald-400">แต้มเฉลี่ย</th>
-              <th class="p-3 text-right text-amber-400">ลูก/เกม</th>
-              <th class="p-3 text-right text-sky-400">ลูก/รอบ</th>
-              <th class="p-3 text-right text-purple-400">4-Ball</th>
-              <th class="p-3 text-right">FLOWER</th>
+              <th class="p-3 text-right text-amber-400">HIVE Tips</th>
+              <th class="p-3 text-right text-purple-400">FLOWER</th>
+              <th class="p-3 text-right text-sky-400">SWARM</th>
             </tr>
           </thead>
           <tbody id="analytics-tbody" class="divide-y divide-white/5">
-            <tr><td colspan="7" class="p-6 text-center text-slate-500">กำลังโหลดข้อมูลจาก Google Sheets...</td></tr>
+            <tr><td colspan="6" class="p-6 text-center text-slate-500">กำลังโหลดข้อมูลจาก Google Sheets...</td></tr>
           </tbody>
         </table>
       </div>
@@ -217,8 +216,8 @@
     var unsyncedQueue = [];
 
     try {
-      allRecords = JSON.parse(localStorage.getItem('biobuzz_v2_records') || '[]');
-      unsyncedQueue = JSON.parse(localStorage.getItem('biobuzz_v2_unsynced') || '[]');
+      allRecords = JSON.parse(localStorage.getItem('biobuzz_v3_records') || '[]');
+      unsyncedQueue = JSON.parse(localStorage.getItem('biobuzz_v3_unsynced') || '[]');
     } catch (e) {
       allRecords = [];
       unsyncedQueue = [];
@@ -229,10 +228,7 @@
         Team_No: '',
         Auto_Leave: 0,
         Auto_Park: 0,
-        Shot_4: 0,
-        Shot_3: 0,
-        Shot_2: 0,
-        Shot_1: 0,
+        HIVE_Tip: 0,
         FLOWER_Pollen: 0,
         GARDEN_Scored: 0,
         End_NECTAR_Bottom: 0,
@@ -259,11 +255,11 @@
       var html = '';
       for (var i = 0; i < 2; i++) {
         var r = robots[i];
-        var totalBalls = (r.Shot_4 * 4) + (r.Shot_3 * 3) + (r.Shot_2 * 2) + (r.Shot_1 * 1);
+        var st = calcStats(r);
         html += '<div class="glass-card p-2.5 sm:p-3.5 rounded-2xl border ' + cardGlow + ' space-y-2.5 transition-all">' +
           '<div class="flex justify-between items-center pb-1.5 border-b border-white/10">' +
             '<span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold tracking-wider ' + badgeBg + '">' + currentAlliance.toUpperCase() + ' #' + (i + 1) + '</span>' +
-            '<span class="text-[11px] font-bold text-emerald-400 font-mono-num">🎯 ' + totalBalls + ' ลูก</span>' +
+            '<span class="text-[11px] font-bold text-emerald-400 font-mono-num">⚡ ' + st.estPts + ' pts</span>' +
           '</div>' +
 
           '<input type="number" placeholder="เลขทีม (Team)" value="' + r.Team_No + '" oninput="updateField(' + i + ', \'Team_No\', this.value)" class="w-full bg-slate-950/80 border border-amber-500/40 focus:border-amber-400 rounded-xl py-2 px-2 text-center font-mono-num font-extrabold text-base sm:text-lg text-amber-300 placeholder-slate-600 focus:outline-none">' +
@@ -273,19 +269,25 @@
             renderToggleBtn(i, 'Auto_Park', 'A-Park +5', r.Auto_Park) +
           '</div>' +
 
-          '<div class="bg-slate-950/75 p-2 rounded-xl border border-white/5 space-y-1.5">' +
-            '<div class="text-[10px] font-bold text-amber-400/90 uppercase tracking-wider text-center pb-0.5">รอบการยิง (ลูก/รอบ)</div>' +
-            renderShotRow(i, 'Shot_4', '4 ลูก/รอบ', r.Shot_4, 'from-emerald-400 to-teal-500 text-slate-950', 'border-l-emerald-400') +
-            renderShotRow(i, 'Shot_3', '3 ลูก/รอบ', r.Shot_3, 'from-amber-400 to-yellow-500 text-slate-950', 'border-l-amber-400') +
-            renderShotRow(i, 'Shot_2', '2 ลูก/รอบ', r.Shot_2, 'from-orange-400 to-amber-500 text-slate-950', 'border-l-orange-400') +
-            renderShotRow(i, 'Shot_1', '1 ลูก/รอบ', r.Shot_1, 'from-slate-300 to-slate-400 text-slate-950', 'border-l-slate-400') +
+          // Main HIVE Tip Counter Card
+          '<div class="bg-gradient-to-b from-amber-500/15 to-slate-950/85 p-3 rounded-xl border border-amber-400/40 text-center space-y-2 shadow-inner">' +
+            '<div>' +
+              '<div class="text-xs font-extrabold text-amber-300 tracking-wide">🐝 HIVE TIPPED</div>' +
+              '<div class="text-[10px] text-slate-400">+20 แต้ม/ครั้ง (RP: 4 / 7)</div>' +
+            '</div>' +
+            '<div class="flex items-center justify-center space-x-2.5">' +
+              '<button type="button" onclick="changeRobotField(' + i + ', \'HIVE_Tip\', -1)" class="btn-tap w-10 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xl font-bold text-slate-300">-</button>' +
+              '<span class="w-10 text-center font-mono-num font-black text-2xl sm:text-3xl text-amber-400">' + r.HIVE_Tip + '</span>' +
+              '<button type="button" onclick="changeRobotField(' + i + ', \'HIVE_Tip\', 1)" class="btn-tap w-14 h-11 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 text-slate-950 text-2xl font-black shadow-lg shadow-amber-500/25">+</button>' +
+            '</div>' +
           '</div>' +
 
+          // Other Scoring Counters
           '<div class="space-y-1.5">' +
-            renderMiniCounter(i, 'FLOWER_Pollen', '🌸 FLOWER', r.FLOWER_Pollen) +
-            renderMiniCounter(i, 'GARDEN_Scored', '🌿 GARDEN', r.GARDEN_Scored) +
-            renderMiniCounter(i, 'End_NECTAR_Bottom', '🍯 ก้นเสา +5', r.End_NECTAR_Bottom) +
-            renderMiniCounter(i, 'End_FLOWER_Owned', '👑 ครองเสา +6', r.End_FLOWER_Owned) +
+            renderMiniCounter(i, 'FLOWER_Pollen', '🌸 FLOWER (+2)', r.FLOWER_Pollen) +
+            renderMiniCounter(i, 'GARDEN_Scored', '🌿 GARDEN (+1)', r.GARDEN_Scored) +
+            renderMiniCounter(i, 'End_NECTAR_Bottom', '🍯 ก้นเสา (+5)', r.End_NECTAR_Bottom) +
+            renderMiniCounter(i, 'End_FLOWER_Owned', '👑 ครองเสา (+6)', r.End_FLOWER_Owned) +
           '</div>' +
 
           '<div class="space-y-1.5 pt-1.5 border-t border-white/10">' +
@@ -316,19 +318,8 @@
       return '<button type="button" onclick="toggleRobotField(' + idx + ', \'' + field + '\')" class="btn-tap w-full py-1.5 px-1 rounded-lg border text-[11px] font-bold ' + active + '">' + label + (val === 1 ? ' ✓' : '') + '</button>';
     }
 
-    function renderShotRow(idx, field, label, val, btnGrad, leftBorder) {
-      return '<div class="flex items-center justify-between gap-1 bg-slate-900/90 pl-2 pr-1 py-1 rounded-lg border border-white/5 border-l-2 ' + leftBorder + '">' +
-        '<span class="text-[11px] font-semibold text-slate-200 truncate">' + label + '</span>' +
-        '<div class="flex items-center space-x-1 shrink-0">' +
-          '<button type="button" onclick="changeRobotField(' + idx + ', \'' + field + '\', -1)" class="btn-tap w-6 h-7 rounded-md bg-slate-800 border border-white/10 text-xs font-bold text-slate-300">-</button>' +
-          '<span class="w-5 text-center font-mono-num font-extrabold text-sm text-white">' + val + '</span>' +
-          '<button type="button" onclick="changeRobotField(' + idx + ', \'' + field + '\', 1)" class="btn-tap w-8 h-7 rounded-md bg-gradient-to-b ' + btnGrad + ' font-extrabold text-sm shadow">+</button>' +
-        '</div>' +
-      '</div>';
-    }
-
     function renderMiniCounter(idx, field, label, val) {
-      return '<div class="flex items-center justify-between bg-slate-950/50 px-2 py-1 rounded-lg border border-white/5">' +
+      return '<div class="flex items-center justify-between bg-slate-950/50 px-2 py-1.5 rounded-lg border border-white/5">' +
         '<span class="text-[11px] text-slate-300 font-medium">' + label + '</span>' +
         '<div class="flex items-center space-x-1">' +
           '<button type="button" onclick="changeRobotField(' + idx + ', \'' + field + '\', -1)" class="btn-tap w-6 h-6 rounded-md bg-slate-800/90 text-xs font-bold text-slate-300">-</button>' +
@@ -391,10 +382,7 @@
             Scout_Name: scoutName,
             Auto_Leave: r.Auto_Leave,
             Auto_Park: r.Auto_Park,
-            Shot_4: r.Shot_4,
-            Shot_3: r.Shot_3,
-            Shot_2: r.Shot_2,
-            Shot_1: r.Shot_1,
+            HIVE_Tip: r.HIVE_Tip,
             FLOWER_Pollen: r.FLOWER_Pollen,
             GARDEN_Scored: r.GARDEN_Scored,
             End_NECTAR_Bottom: r.End_NECTAR_Bottom,
@@ -416,8 +404,8 @@
         unsyncedQueue.push(toSave[j]);
       }
 
-      localStorage.setItem('biobuzz_v2_records', JSON.stringify(allRecords));
-      localStorage.setItem('biobuzz_v2_unsynced', JSON.stringify(unsyncedQueue));
+      localStorage.setItem('biobuzz_v3_records', JSON.stringify(allRecords));
+      localStorage.setItem('biobuzz_v3_unsynced', JSON.stringify(unsyncedQueue));
 
       matchDraft[currentAlliance] = [createEmptyRobot(), createEmptyRobot()];
       renderDualRobots();
@@ -468,7 +456,7 @@
         body: JSON.stringify(unsyncedQueue)
       }).then(function() {
         unsyncedQueue = [];
-        localStorage.setItem('biobuzz_v2_unsynced', '[]');
+        localStorage.setItem('biobuzz_v3_unsynced', '[]');
         updateQueueDisplay();
         setCloudBadge('bg-emerald-400', 'ซิงก์ข้อมูลล่าสุดแล้ว');
         if (!silent) alert('☁️ ส่งข้อมูลขึ้น Google Sheets สำเร็จ!');
@@ -486,7 +474,7 @@
         .then(function(json) {
           if (json.status === 'success' && Array.isArray(json.data)) {
             allRecords = json.data;
-            localStorage.setItem('biobuzz_v2_records', JSON.stringify(allRecords));
+            localStorage.setItem('biobuzz_v3_records', JSON.stringify(allRecords));
             renderAnalytics();
             updateQueueDisplay();
             setCloudBadge('bg-emerald-400', 'Cloud พร้อม (' + allRecords.length + ' รายการ)');
@@ -500,15 +488,10 @@
     }
 
     function calcStats(r) {
-      var s4 = Number(r.Shot_4 || 0);
-      var s3 = Number(r.Shot_3 || 0);
-      var s2 = Number(r.Shot_2 || 0);
-      var s1 = Number(r.Shot_1 || 0);
-      var balls = (s4 * 4) + (s3 * 3) + (s2 * 2) + (s1 * 1);
-      var cycles = s4 + s3 + s2 + s1;
+      var hives = Number(r.HIVE_Tip || 0);
       var swarm = (Number(r.Auto_Leave || 0) * 3) + (Number(r.Auto_Park || 0) * 5) + (Number(r.End_NECTAR_Bottom || 0) * 5) + (Number(r.End_Park || 0) * 5);
-      var estPts = swarm + (balls * 3) + (Number(r.FLOWER_Pollen || 0) * 2) + (Number(r.GARDEN_Scored || 0) * 1) + (Number(r.End_FLOWER_Owned || 0) * 6);
-      return { balls: balls, cycles: cycles, s4: s4, swarm: swarm, estPts: estPts, flowers: Number(r.End_FLOWER_Owned || 0) };
+      var estPts = swarm + (hives * 20) + (Number(r.FLOWER_Pollen || 0) * 2) + (Number(r.GARDEN_Scored || 0) * 1) + (Number(r.End_FLOWER_Owned || 0) * 6);
+      return { hives: hives, swarm: swarm, estPts: estPts, flowers: Number(r.End_FLOWER_Owned || 0) };
     }
 
     function getTeamAverages() {
@@ -517,13 +500,11 @@
         var r = allRecords[i];
         var t = String(r.Team_No || '');
         if (!t) continue;
-        if (!map[t]) map[t] = { team: t, count: 0, estPts: 0, balls: 0, cycles: 0, s4: 0, flowers: 0, swarm: 0 };
+        if (!map[t]) map[t] = { team: t, count: 0, estPts: 0, hives: 0, flowers: 0, swarm: 0 };
         var st = calcStats(r);
         map[t].count++;
         map[t].estPts += st.estPts;
-        map[t].balls += st.balls;
-        map[t].cycles += st.cycles;
-        map[t].s4 += st.s4;
+        map[t].hives += st.hives;
         map[t].flowers += st.flowers;
         map[t].swarm += st.swarm;
       }
@@ -535,9 +516,7 @@
           team: d.team,
           matches: d.count,
           avgPts: +(d.estPts / d.count).toFixed(1),
-          avgBalls: +(d.balls / d.count).toFixed(1),
-          ballsPerCycle: d.cycles > 0 ? +(d.balls / d.cycles).toFixed(2) : 0,
-          avgS4: +(d.s4 / d.count).toFixed(1),
+          avgHives: +(d.hives / d.count).toFixed(1),
           avgFlowers: +(d.flowers / d.count).toFixed(1),
           avgSwarm: +(d.swarm / d.count).toFixed(1)
         });
@@ -550,7 +529,7 @@
       var teams = getTeamAverages();
       var tbody = document.getElementById('analytics-tbody');
       if (teams.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-500">ยังไม่มีข้อมูลในระบบ</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-500">ยังไม่มีข้อมูลในระบบ</td></tr>';
         return;
       }
 
@@ -563,12 +542,11 @@
           '<td class="p-3 font-bold text-amber-300 font-mono-num"><span class="mr-1.5">' + medal + '</span>' + t.team + '</td>' +
           '<td class="p-3 text-center font-mono-num text-slate-400">' + t.matches + '</td>' +
           '<td class="p-3 text-right font-mono-num font-extrabold text-emerald-400">' + t.avgPts + '</td>' +
-          '<td class="p-3 text-right font-mono-num font-bold text-amber-300">' + t.avgBalls + '</td>' +
-          '<td class="p-3 text-right font-mono-num font-bold text-sky-400">' + t.ballsPerCycle + '</td>' +
-          '<td class="p-3 text-right font-mono-num font-bold text-purple-400">' + t.avgS4 + '</td>' +
-          '<td class="p-3 text-right font-mono-num text-slate-300">' + t.avgFlowers + '</td>' +
+          '<td class="p-3 text-right font-mono-num font-bold text-amber-300">' + t.avgHives + '</td>' +
+          '<td class="p-3 text-right font-mono-num font-bold text-purple-400">' + t.avgFlowers + '</td>' +
+          '<td class="p-3 text-right font-mono-num text-sky-400">' + t.avgSwarm + '</td>' +
         '</tr>';
-        optsHtml += '<option value="' + t.team + '">Team ' + t.team + ' (' + t.avgBalls + ' ลูก/เกม)</option>';
+        optsHtml += '<option value="' + t.team + '">Team ' + t.team + ' (' + t.avgHives + ' HIVE Tips)</option>';
       }
       tbody.innerHTML = rowsHtml;
       document.getElementById('sim-team-1').innerHTML = optsHtml;
@@ -589,8 +567,15 @@
       if (!t1 || !t2) return;
 
       var combPts = (t1.avgPts + t2.avgPts).toFixed(1);
-      var combBalls = (t1.avgBalls + t2.avgBalls).toFixed(1);
+      var combHives = (t1.avgHives + t2.avgHives).toFixed(1);
       var combSwarm = (t1.avgSwarm + t2.avgSwarm).toFixed(1);
+
+      var pollBadge = Number(combHives) >= 7
+        ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/50 font-bold text-[10px]">🔥 2 POLLINATOR RP (7+)</span>'
+        : (Number(combHives) >= 4
+          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold text-[10px]">✅ ได้ POLLINATOR RP (4+)</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold text-[10px]">⚠️ ไม่ถึง 4 Tips</span>');
+
       var swarmPct = Math.min(100, Math.round((Number(combSwarm) / 16) * 100));
       var swarmColor = Number(combSwarm) >= 16 ? 'bg-emerald-400' : 'bg-amber-400';
       var swarmBadge = Number(combSwarm) >= 16
@@ -604,9 +589,13 @@
             '<div class="text-xl font-mono-num font-extrabold text-emerald-400 mt-0.5">' + combPts + '</div>' +
           '</div>' +
           '<div class="bg-slate-900/90 p-2.5 rounded-xl border border-white/5 text-center">' +
-            '<div class="text-[10px] text-slate-400 uppercase">ลูกยิงลงรวมเฉลี่ย</div>' +
-            '<div class="text-xl font-mono-num font-extrabold text-amber-400 mt-0.5">' + combBalls + ' <span class="text-xs font-normal text-slate-400">ลูก</span></div>' +
+            '<div class="text-[10px] text-slate-400 uppercase">รวม HIVE Tips</div>' +
+            '<div class="text-xl font-mono-num font-extrabold text-amber-400 mt-0.5">' + combHives + ' <span class="text-xs font-normal text-slate-400">ครั้ง</span></div>' +
           '</div>' +
+        '</div>' +
+        '<div class="flex justify-between items-center pt-1">' +
+          '<span class="text-slate-300">เกณฑ์ POLLINATOR RP:</span>' +
+          pollBadge +
         '</div>' +
         '<div class="pt-1 space-y-1.5">' +
           '<div class="flex justify-between items-center">' +
@@ -629,7 +618,7 @@
     function clearQueue() {
       if (confirm('ล้างคิวข้อมูลที่รอส่งใช่หรือไม่?')) {
         unsyncedQueue = [];
-        localStorage.setItem('biobuzz_v2_unsynced', '[]');
+        localStorage.setItem('biobuzz_v3_unsynced', '[]');
         updateQueueDisplay();
       }
     }
