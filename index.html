@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>FTC BIOBUZZ™ Dual-Robot Scouting</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      touch-action: manipulation;
+      background-color: #070b14;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(245, 158, 11, 0.12), transparent 35%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.08), transparent 35%),
+        radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      color: #f8fafc;
+      font-family: 'Prompt', system-ui, -apple-system, sans-serif;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .btn-tap {
+      transition: transform 0.08s ease, filter 0.15s ease;
+    }
+    .btn-tap:active {
+      transform: scale(0.94);
+    }
+    .glow-red {
+      box-shadow: 0 0 20px -5px rgba(239, 68, 68, 0.35);
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+    .glow-blue {
+      box-shadow: 0 0 20px -5px rgba(59, 130, 246, 0.35);
+      border-color: rgba(59, 130, 246, 0.45);
+    }
+    .glow-amber {
+      box-shadow: 0 4px 20px -4px rgba(245, 158, 11, 0.45);
+    }
+  </style>
+</head>
+<body class="pb-24 min-h-screen">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-50 bg-slate-950/85 backdrop-blur-md border-b border-amber-500/20 px-3 py-2.5 shadow-xl">
+    <div class="max-w-3xl mx-auto flex flex-wrap justify-between items-center gap-2">
+      <div class="flex items-center space-x-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-lg shadow-lg shadow-amber-500/20">
+          🐝
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 bg-clip-text text-transparent">
+            BIOBUZZ™ DUAL SCOUT
+          </h1>
+          <p class="text-[11px] text-slate-400 flex items-center gap-1.5" id="cloud-status">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> กำลังเชื่อมต่อ Cloud...
+          </p>
+        </div>
+      </div>
+
+      <!-- Segmented Navigation -->
+      <div class="flex space-x-1 bg-slate-900/90 p-1 rounded-xl border border-white/10 text-xs font-semibold">
+        <button type="button" onclick="switchMainView('scout')" id="nav-scout" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold shadow">
+          📝 เก็บข้อมูล
+        </button>
+        <button type="button" onclick="switchMainView('analytics')" id="nav-analytics" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white">
+          📊 วิเคราะห์ <span id="total-rec-badge" class="ml-0.5 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-800 text-amber-300 font-mono-num">0</span>
+        </button>
+        <button type="button" onclick="switchMainView('settings')" id="nav-settings" class="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white">
+          ⚙️ <span id="nav-q-badge" class="text-[10px] font-mono-num text-amber-400">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto p-3">
+
+    <!-- ==================== VIEW 1: DUAL ROBOT SCOUTING ==================== -->
+    <section id="view-scout" class="space-y-3.5">
+      
+      <!-- Match Control & Alliance Switcher -->
+      <div class="glass-card p-3.5 rounded-2xl space-y-3 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center space-x-1.5 bg-slate-950/70 p-1 rounded-xl border border-white/10">
+            <span class="text-[11px] text-slate-400 font-semibold pl-2 pr-1">MATCH</span>
+            <button type="button" onclick="changeMatch(-1)" class="btn-tap w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-slate-200">-</button>
+            <input type="number" id="Match_No" value="1" class="w-12 bg-transparent text-center font-mono-num font-extrabold text-lg text-amber-400 focus:outline-none">
+            <button type="button" onclick="changeMatch(1)" class="btn-tap w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-slate-200">+</button>
+          </div>
+          
+          <div class="flex-1 min-w-[140px] relative">
+            <input type="text" id="Scout_Name" placeholder="👤 ชื่อผู้เก็บข้อมูล (Scout)" class="w-full bg-slate-950/70 border border-white/10 focus:border-amber-500/60 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none transition">
+          </div>
+        </div>
+
+        <!-- Alliance Switcher -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="setAlliance('Red')" id="btn-alliance-Red" class="btn-tap py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-red-600 to-rose-600 text-white border border-red-400/80 shadow-lg shadow-red-600/25">
+            🔴 RED ALLIANCE (2 หุ่น)
+          </button>
+          <button type="button" onclick="setAlliance('Blue')" id="btn-alliance-Blue" class="btn-tap py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-slate-900/80 text-blue-400 border border-white/10 hover:border-blue-500/40">
+            🔵 BLUE ALLIANCE (2 หุ่น)
+          </button>
+        </div>
+      </div>
+
+      <!-- Dual Robot Columns (Robot 1 & Robot 2 Side-by-Side) -->
+      <div class="grid grid-cols-2 gap-2.5 sm:gap-3.5" id="dual-robot-container">
+        <!-- Generated by JS -->
+      </div>
+
+      <!-- Save Both Robots Button -->
+      <div class="pt-1 space-y-2">
+        <button type="button" onclick="saveAllianceData()" id="btn-save-alliance" class="w-full btn-tap bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:brightness-110 text-slate-950 font-extrabold py-4 rounded-2xl text-sm sm:text-base glow-amber tracking-wide">
+          💾 บันทึกข้อมูลฝั่ง RED (ทั้ง 2 หุ่น)
+        </button>
+        <p class="text-[11px] text-center text-slate-400">
+          *หลังบันทึกแล้ว กดสลับสี Alliance ด้านบนเพื่อเก็บอีก 2 หุ่นใน Match เดียวกันได้ทันที
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ANALYTICS & SIMULATOR ==================== -->
+    <section id="view-analytics" class="hidden space-y-4">
+      <div class="glass-card p-3.5 rounded-2xl flex justify-between items-center gap-2">
+        <div>
+          <h2 class="font-bold text-amber-400 text-sm sm:text-base">📊 ตารางจัดอันดับศักยภาพหุ่น</h2>
+          <p class="text-[11px] text-slate-400">ซิงก์ตรงจาก Google Sheets ทุกเครื่องเห็นตรงกัน</p>
+        </div>
+        <button type="button" onclick="fetchCloudData(false)" class="btn-tap bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold px-3.5 py-2 rounded-xl shrink-0">
+          🔄 รีเฟรช
+        </button>
+      </div>
+
+      <!-- Picklist Table -->
+      <div class="glass-card overflow-x-auto rounded-2xl shadow-xl">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-950/60 text-slate-400 border-b border-white/10 uppercase text-[10px] tracking-wider">
+            <tr>
+              <th class="p-3">อันดับ / ทีม</th>
+              <th class="p-3 text-center">แมตช์</th>
+              <th class="p-3 text-right text-emerald-400">แต้มเฉลี่ย</th>
+              <th class="p-3 text-right text-amber-400">ลูก/เกม</th>
+              <th class="p-3 text-right text-sky-400">ลูก/รอบ</th>
+              <th class="p-3 text-right text-purple-400">4-Ball</th>
+              <th class="p-3 text-right">FLOWER</th>
+            </tr>
+          </thead>
+          <tbody id="analytics-tbody" class="divide-y divide-white/5">
+            <tr><td colspan="7" class="p-6 text-center text-slate-500">กำลังโหลดข้อมูลจาก Google Sheets...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Alliance Simulator -->
+      <div class="glass-card p-4 rounded-2xl border-amber-500/30 space-y-3.5 shadow-xl">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-amber-400 text-sm">🤝 จำลองการจับคู่พันธมิตร (Alliance Simulator)</h3>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] text-slate-400 font-medium">หุ่นทีมที่ 1 (เช่น ทีมเรา)</label>
+            <select id="sim-team-1" onchange="runAllianceSim()" class="w-full mt-1 bg-slate-950/80 border border-white/15 rounded-xl p-2.5 text-xs sm:text-sm font-bold text-amber-300 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400 font-medium">หุ่นพันธมิตร (Partner)</label>
+            <select id="sim-team-2" onchange="runAllianceSim()" class="w-full mt-1 bg-slate-950/80 border border-white/15 rounded-xl p-2.5 text-xs sm:text-sm font-bold text-sky-300 focus:outline-none"></select>
+          </div>
+        </div>
+        <div id="sim-result" class="bg-slate-950/70 p-3.5 rounded-xl border border-white/10 text-xs space-y-2.5">
+          <div class="text-slate-500 text-center py-2">เลือกทีมด้านบนเพื่อดูผลจำลอง</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: SETTINGS & OFFLINE QUEUE ==================== -->
+    <section id="view-settings" class="hidden space-y-4">
+      <div class="glass-card p-4 rounded-2xl space-y-3.5">
+        <h2 class="font-bold text-amber-400 text-sm">☁️ สถานะการเชื่อมต่อ Google Sheets</h2>
+        <input type="url" id="script-url-input" class="w-full bg-slate-950/80 border border-white/10 rounded-xl p-2.5 text-xs text-emerald-300 font-mono-num focus:outline-none" onchange="saveScriptUrl()">
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="syncOfflineQueue(false)" class="btn-tap bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold py-3 rounded-xl text-xs shadow-lg">
+            ⬆️ ส่งข้อมูลค้าง (<span id="btn-q-count">0</span>)
+          </button>
+          <button type="button" onclick="fetchCloudData(false)" class="btn-tap bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30 font-bold py-3 rounded-xl text-xs">
+            ⬇️ ดึงข้อมูลใหม่จาก Sheets
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card p-4 rounded-2xl space-y-2.5">
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold text-sm text-slate-200">📦 ข้อมูลที่รอส่ง (Offline Queue)</h3>
+          <button type="button" onclick="clearQueue()" class="text-xs text-rose-400 hover:text-rose-300 underline">ล้างคิวค้าง</button>
+        </div>
+        <pre id="local-json-preview" class="bg-slate-950/90 p-3 rounded-xl border border-white/5 text-[10px] font-mono-num text-slate-400 overflow-x-auto max-h-48"></pre>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwT0RIOMDrYV5Cd5l8rmmrpyVqDKwLcua6Oe2vkDRAOGdV2Q9S_DtennuKQgdR-4wQutA/exec';
+
+    var currentAlliance = 'Red';
+    var allRecords = [];
+    var unsyncedQueue = [];
+
+    try {
+      allRecords = JSON.parse(localStorage.getItem('biobuzz_v2_records') || '[]');
+      unsyncedQueue = JSON.parse(localStorage.getItem('biobuzz_v2_unsynced') || '[]');
+    } catch (e) {
+      allRecords = [];
+      unsyncedQueue = [];
+    }
+
+    function createEmptyRobot() {
+      return {
+        Team_No: '',
+        Auto_Leave: 0,
+        Auto_Park: 0,
+        Shot_4: 0,
+        Shot_3: 0,
+        Shot_2: 0,
+        Shot_1: 0,
+        FLOWER_Pollen: 0,
+        GARDEN_Scored: 0,
+        End_NECTAR_Bottom: 0,
+        End_FLOWER_Owned: 0,
+        End_Park: 0,
+        Robot_Status: 'Normal',
+        Notes: ''
+      };
+    }
+
+    var matchDraft = {
+      Red: [createEmptyRobot(), createEmptyRobot()],
+      Blue: [createEmptyRobot(), createEmptyRobot()]
+    };
+
+    function renderDualRobots() {
+      var container = document.getElementById('dual-robot-container');
+      var robots = matchDraft[currentAlliance];
+      var cardGlow = currentAlliance === 'Red' ? 'glow-red' : 'glow-blue';
+      var badgeBg = currentAlliance === 'Red'
+        ? 'bg-red-500/20 text-red-300 border-red-500/40'
+        : 'bg-blue-500/20 text-blue-300 border-blue-500/40';
+
+      var html = '';
+      for (var i = 0; i < 2; i++) {
+        var r = robots[i];
+        var totalBalls = (r.Shot_4 * 4) + (r.Shot_3 * 3) + (r.Shot_2 * 2) + (r.Shot_1 * 1);
+        html += '<div class="glass-card p-2.5 sm:p-3.5 rounded-2xl border ' + cardGlow + ' space-y-2.5 transition-all">' +
+          '<div class="flex justify-between items-center pb-1.5 border-b border-white/10">' +
+            '<span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold tracking-wider ' + badgeBg + '">' + currentAlliance.toUpperCase() + ' #' + (i + 1) + '</span>' +
+            '<span class="text-[11px] font-bold text-emerald-400 font-mono-num">🎯 ' + totalBalls + ' ลูก</span>' +
+          '</div>' +
+
+          '<input type="number" placeholder="เลขทีม (Team)" value="' + r.Team_No + '" oninput="updateField(' + i + ', \'Team_No\', this.value)" class="w-full bg-slate-950/80 border border-amber-500/40 focus:border-amber-400 rounded-xl py-2 px-2 text-center font-mono-num font-extrabold text-base sm:text-lg text-amber-300 placeholder-slate-600 focus:outline-none">' +
+
+          '<div class="grid grid-cols-2 gap-1.5">' +
+            renderToggleBtn(i, 'Auto_Leave', 'Leave +3', r.Auto_Leave) +
+            renderToggleBtn(i, 'Auto_Park', 'A-Park +5', r.Auto_Park) +
+          '</div>' +
+
+          '<div class="bg-slate-950/75 p-2 rounded-xl border border-white/5 space-y-1.5">' +
+            '<div class="text-[10px] font-bold text-amber-400/90 uppercase tracking-wider text-center pb-0.5">รอบการยิง (ลูก/รอบ)</div>' +
+            renderShotRow(i, 'Shot_4', '4 ลูก/รอบ', r.Shot_4, 'from-emerald-400 to-teal-500 text-slate-950', 'border-l-emerald-400') +
+            renderShotRow(i, 'Shot_3', '3 ลูก/รอบ', r.Shot_3, 'from-amber-400 to-yellow-500 text-slate-950', 'border-l-amber-400') +
+            renderShotRow(i, 'Shot_2', '2 ลูก/รอบ', r.Shot_2, 'from-orange-400 to-amber-500 text-slate-950', 'border-l-orange-400') +
+            renderShotRow(i, 'Shot_1', '1 ลูก/รอบ', r.Shot_1, 'from-slate-300 to-slate-400 text-slate-950', 'border-l-slate-400') +
+          '</div>' +
+
+          '<div class="space-y-1.5">' +
+            renderMiniCounter(i, 'FLOWER_Pollen', '🌸 FLOWER', r.FLOWER_Pollen) +
+            renderMiniCounter(i, 'GARDEN_Scored', '🌿 GARDEN', r.GARDEN_Scored) +
+            renderMiniCounter(i, 'End_NECTAR_Bottom', '🍯 ก้นเสา +5', r.End_NECTAR_Bottom) +
+            renderMiniCounter(i, 'End_FLOWER_Owned', '👑 ครองเสา +6', r.End_FLOWER_Owned) +
+          '</div>' +
+
+          '<div class="space-y-1.5 pt-1.5 border-t border-white/10">' +
+            renderToggleBtn(i, 'End_Park', '🏁 End Park +5', r.End_Park) +
+            '<select onchange="updateField(' + i + ', \'Robot_Status\', this.value)" class="w-full bg-slate-950/80 border border-white/10 rounded-lg p-1.5 text-[11px] font-medium text-slate-200 focus:outline-none">' +
+              '<option value="Normal"' + (r.Robot_Status === 'Normal' ? ' selected' : '') + '>✅ หุ่นปกติ</option>' +
+              '<option value="Dead"' + (r.Robot_Status === 'Dead' ? ' selected' : '') + '>🔌 หุ่นดับ / หลุด</option>' +
+              '<option value="Tipped"' + (r.Robot_Status === 'Tipped' ? ' selected' : '') + '>🙃 หุ่นล้ม</option>' +
+            '</select>' +
+            '<input type="text" placeholder="📝 โน้ตสั้นๆ..." value="' + r.Notes + '" oninput="updateField(' + i + ', \'Notes\', this.value)" class="w-full bg-slate-950/80 border border-white/10 rounded-lg p-1.5 text-[11px] text-slate-200 placeholder-slate-600 focus:outline-none">' +
+          '</div>' +
+        '</div>';
+      }
+      container.innerHTML = html;
+
+      var saveBtn = document.getElementById('btn-save-alliance');
+      if (currentAlliance === 'Red') {
+        saveBtn.innerText = '💾 บันทึกข้อมูลฝั่ง RED (ทั้ง 2 หุ่น)';
+      } else {
+        saveBtn.innerText = '💾 บันทึกข้อมูลฝั่ง BLUE (ทั้ง 2 หุ่น)';
+      }
+    }
+
+    function renderToggleBtn(idx, field, label, val) {
+      var active = val === 1
+        ? 'bg-emerald-500/25 text-emerald-300 border-emerald-400/70 shadow-sm shadow-emerald-500/20'
+        : 'bg-slate-950/60 text-slate-400 border-white/10 hover:border-white/20';
+      return '<button type="button" onclick="toggleRobotField(' + idx + ', \'' + field + '\')" class="btn-tap w-full py-1.5 px-1 rounded-lg border text-[11px] font-bold ' + active + '">' + label + (val === 1 ? ' ✓' : '') + '</button>';
+    }
+
+    function renderShotRow(idx, field, label, val, btnGrad, leftBorder) {
+      return '<div class="flex items-center justify-between gap-1 bg-slate-900/90 pl-2 pr-1 py-1 rounded-lg border border-white/5 border-l-2 ' + leftBorder + '">' +
+        '<span class="text-[11px] font-semibold text-slate-200 truncate">' + label + '</span>' +
+        '<div class="flex items-center space-x-1 shrink-0">' +
+          '<button type="button" onclick="changeRobotField(' + idx + ', \'' + field + '\', -1)" class="btn-tap w-6 h-7 rounded-md bg-slate-800 border border-white/10 text-xs font-bold text-slate-300">-</button>' +
+          '<span class="w-5 text-center font-mono-num font-extrabold text-sm text-white">' + val + '</span>' +
+          '<button type="button" onclick="changeRobotField(' + idx + ', \'' + field + '\', 1)" class="btn-tap w-8 h-7 rounded-md bg-gradient-to-b ' + btnGrad + ' font-extrabold text-sm shadow">+</button>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderMiniCounter(idx, field, label, val) {
+      return '<div class="flex items-center justify-between bg-slate-950/50 px-2 py-1 rounded-lg border border-white/5">' +
+        '<span class="text-[11px] text-slate-300 font-medium">' + label + '</span>' +
+        '<div class="flex items-center space-x-1">' +
+          '<button type="button" onclick="changeRobotField(' + idx + ', \'' + field + '\', -1)" class="btn-tap w-6 h-6 rounded-md bg-slate-800/90 text-xs font-bold text-slate-300">-</button>' +
+          '<span class="w-5 text-center font-mono-num font-bold text-xs text-amber-300">' + val + '</span>' +
+          '<button type="button" onclick="changeRobotField(' + idx + ', \'' + field + '\', 1)" class="btn-tap w-7 h-6 rounded-md bg-slate-700 hover:bg-slate-600 text-xs font-extrabold text-white">+</button>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function updateField(idx, field, val) {
+      matchDraft[currentAlliance][idx][field] = val;
+    }
+
+    function toggleRobotField(idx, field) {
+      var cur = matchDraft[currentAlliance][idx][field];
+      matchDraft[currentAlliance][idx][field] = cur === 1 ? 0 : 1;
+      renderDualRobots();
+    }
+
+    function changeRobotField(idx, field, delta) {
+      var cur = matchDraft[currentAlliance][idx][field] || 0;
+      matchDraft[currentAlliance][idx][field] = Math.max(0, cur + delta);
+      renderDualRobots();
+    }
+
+    function changeMatch(delta) {
+      var el = document.getElementById('Match_No');
+      el.value = Math.max(1, (Number(el.value) || 1) + delta);
+    }
+
+    function setAlliance(color) {
+      currentAlliance = color;
+      var btnRed = document.getElementById('btn-alliance-Red');
+      var btnBlue = document.getElementById('btn-alliance-Blue');
+      if (color === 'Red') {
+        btnRed.className = 'btn-tap py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-red-600 to-rose-600 text-white border border-red-400/80 shadow-lg shadow-red-600/25';
+        btnBlue.className = 'btn-tap py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-slate-900/80 text-blue-400 border border-white/10 hover:border-blue-500/40';
+      } else {
+        btnBlue.className = 'btn-tap py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-blue-600 to-cyan-600 text-white border border-blue-400/80 shadow-lg shadow-blue-600/25';
+        btnRed.className = 'btn-tap py-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-slate-900/80 text-red-400 border border-white/10 hover:border-red-500/40';
+      }
+      renderDualRobots();
+    }
+
+    function saveAllianceData() {
+      var robots = matchDraft[currentAlliance];
+      var matchNo = Number(document.getElementById('Match_No').value) || 1;
+      var scoutName = document.getElementById('Scout_Name').value.trim() || 'Scout';
+      localStorage.setItem('biobuzz_scout_name', scoutName);
+
+      var toSave = [];
+      for (var i = 0; i < 2; i++) {
+        var r = robots[i];
+        if (String(r.Team_No).trim() !== '') {
+          toSave.push({
+            Timestamp: new Date().toISOString(),
+            Match_No: matchNo,
+            Alliance: currentAlliance,
+            Team_No: Number(r.Team_No),
+            Scout_Name: scoutName,
+            Auto_Leave: r.Auto_Leave,
+            Auto_Park: r.Auto_Park,
+            Shot_4: r.Shot_4,
+            Shot_3: r.Shot_3,
+            Shot_2: r.Shot_2,
+            Shot_1: r.Shot_1,
+            FLOWER_Pollen: r.FLOWER_Pollen,
+            GARDEN_Scored: r.GARDEN_Scored,
+            End_NECTAR_Bottom: r.End_NECTAR_Bottom,
+            End_FLOWER_Owned: r.End_FLOWER_Owned,
+            End_Park: r.End_Park,
+            Robot_Status: r.Robot_Status,
+            Notes: r.Notes
+          });
+        }
+      }
+
+      if (toSave.length === 0) {
+        alert('กรุณากรอกเลขทีม (Team No.) อย่างน้อย 1 ตัวก่อนบันทึกครับ!');
+        return;
+      }
+
+      for (var j = 0; j < toSave.length; j++) {
+        allRecords.push(toSave[j]);
+        unsyncedQueue.push(toSave[j]);
+      }
+
+      localStorage.setItem('biobuzz_v2_records', JSON.stringify(allRecords));
+      localStorage.setItem('biobuzz_v2_unsynced', JSON.stringify(unsyncedQueue));
+
+      matchDraft[currentAlliance] = [createEmptyRobot(), createEmptyRobot()];
+      renderDualRobots();
+      updateQueueDisplay();
+      renderAnalytics();
+      syncOfflineQueue(true);
+
+      alert('✅ บันทึกฝั่ง ' + currentAlliance + ' จำนวน ' + toSave.length + ' ทีม (Match ' + matchNo + ') เรียบร้อย!\n\nหากต้องการเก็บอีกสีในแมตช์เดียวกัน กดสลับสีด้านบนได้เลยครับ');
+    }
+
+    function switchMainView(view) {
+      var views = ['scout', 'analytics', 'settings'];
+      for (var i = 0; i < views.length; i++) {
+        var v = views[i];
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+        var nav = document.getElementById('nav-' + v);
+        if (v === view) {
+          nav.className = 'px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold shadow';
+        } else {
+          nav.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white';
+        }
+      }
+      if (view === 'analytics') renderAnalytics();
+    }
+
+    function saveScriptUrl() {
+      var val = document.getElementById('script-url-input').value.trim();
+      if (val) localStorage.setItem('biobuzz_script_url', val);
+    }
+
+    function setCloudBadge(colorClass, text) {
+      document.getElementById('cloud-status').innerHTML =
+        '<span class="w-2 h-2 rounded-full ' + colorClass + '"></span> ' + text;
+    }
+
+    function syncOfflineQueue(silent) {
+      var url = localStorage.getItem('biobuzz_script_url') || SCRIPT_URL;
+      if (unsyncedQueue.length === 0) {
+        if (!silent) alert('ข้อมูลทั้งหมดถูกซิงก์ขึ้น Google Sheets เรียบร้อยแล้ว!');
+        return;
+      }
+
+      setCloudBadge('bg-amber-400 animate-pulse', 'กำลังส่งข้อมูลขึ้น Cloud...');
+      fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(unsyncedQueue)
+      }).then(function() {
+        unsyncedQueue = [];
+        localStorage.setItem('biobuzz_v2_unsynced', '[]');
+        updateQueueDisplay();
+        setCloudBadge('bg-emerald-400', 'ซิงก์ข้อมูลล่าสุดแล้ว');
+        if (!silent) alert('☁️ ส่งข้อมูลขึ้น Google Sheets สำเร็จ!');
+      }).catch(function() {
+        setCloudBadge('bg-rose-500', 'Offline (ค้างส่ง ' + unsyncedQueue.length + ')');
+        if (!silent) alert('⚠️ อินเทอร์เน็ตขัดข้อง ข้อมูลยังถูกเก็บไว้ในเครื่องอย่างปลอดภัย');
+      });
+    }
+
+    function fetchCloudData(silent) {
+      var url = localStorage.getItem('biobuzz_script_url') || SCRIPT_URL;
+      setCloudBadge('bg-sky-400 animate-pulse', 'กำลังดึงข้อมูลจาก Sheets...');
+      fetch(url)
+        .then(function(res) { return res.json(); })
+        .then(function(json) {
+          if (json.status === 'success' && Array.isArray(json.data)) {
+            allRecords = json.data;
+            localStorage.setItem('biobuzz_v2_records', JSON.stringify(allRecords));
+            renderAnalytics();
+            updateQueueDisplay();
+            setCloudBadge('bg-emerald-400', 'Cloud พร้อม (' + allRecords.length + ' รายการ)');
+            if (!silent) alert('🔄 อัปเดตข้อมูลล่าสุดจาก Sheets สำเร็จ (' + allRecords.length + ' รายการ)');
+          }
+        })
+        .catch(function() {
+          setCloudBadge('bg-amber-500', 'Offline (ใช้ข้อมูลในเครื่อง)');
+          if (!silent) alert('ไม่สามารถเชื่อมต่อ Google Sheets ได้ในขณะนี้');
+        });
+    }
+
+    function calcStats(r) {
+      var s4 = Number(r.Shot_4 || 0);
+      var s3 = Number(r.Shot_3 || 0);
+      var s2 = Number(r.Shot_2 || 0);
+      var s1 = Number(r.Shot_1 || 0);
+      var balls = (s4 * 4) + (s3 * 3) + (s2 * 2) + (s1 * 1);
+      var cycles = s4 + s3 + s2 + s1;
+      var swarm = (Number(r.Auto_Leave || 0) * 3) + (Number(r.Auto_Park || 0) * 5) + (Number(r.End_NECTAR_Bottom || 0) * 5) + (Number(r.End_Park || 0) * 5);
+      var estPts = swarm + (balls * 3) + (Number(r.FLOWER_Pollen || 0) * 2) + (Number(r.GARDEN_Scored || 0) * 1) + (Number(r.End_FLOWER_Owned || 0) * 6);
+      return { balls: balls, cycles: cycles, s4: s4, swarm: swarm, estPts: estPts, flowers: Number(r.End_FLOWER_Owned || 0) };
+    }
+
+    function getTeamAverages() {
+      var map = {};
+      for (var i = 0; i < allRecords.length; i++) {
+        var r = allRecords[i];
+        var t = String(r.Team_No || '');
+        if (!t) continue;
+        if (!map[t]) map[t] = { team: t, count: 0, estPts: 0, balls: 0, cycles: 0, s4: 0, flowers: 0, swarm: 0 };
+        var st = calcStats(r);
+        map[t].count++;
+        map[t].estPts += st.estPts;
+        map[t].balls += st.balls;
+        map[t].cycles += st.cycles;
+        map[t].s4 += st.s4;
+        map[t].flowers += st.flowers;
+        map[t].swarm += st.swarm;
+      }
+      var arr = [];
+      var keys = Object.keys(map);
+      for (var j = 0; j < keys.length; j++) {
+        var d = map[keys[j]];
+        arr.push({
+          team: d.team,
+          matches: d.count,
+          avgPts: +(d.estPts / d.count).toFixed(1),
+          avgBalls: +(d.balls / d.count).toFixed(1),
+          ballsPerCycle: d.cycles > 0 ? +(d.balls / d.cycles).toFixed(2) : 0,
+          avgS4: +(d.s4 / d.count).toFixed(1),
+          avgFlowers: +(d.flowers / d.count).toFixed(1),
+          avgSwarm: +(d.swarm / d.count).toFixed(1)
+        });
+      }
+      arr.sort(function(a, b) { return b.avgPts - a.avgPts; });
+      return arr;
+    }
+
+    function renderAnalytics() {
+      var teams = getTeamAverages();
+      var tbody = document.getElementById('analytics-tbody');
+      if (teams.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-500">ยังไม่มีข้อมูลในระบบ</td></tr>';
+        return;
+      }
+
+      var rowsHtml = '';
+      var optsHtml = '';
+      for (var i = 0; i < teams.length; i++) {
+        var t = teams[i];
+        var medal = i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : '#' + (i + 1)));
+        rowsHtml += '<tr class="hover:bg-white/5 transition">' +
+          '<td class="p-3 font-bold text-amber-300 font-mono-num"><span class="mr-1.5">' + medal + '</span>' + t.team + '</td>' +
+          '<td class="p-3 text-center font-mono-num text-slate-400">' + t.matches + '</td>' +
+          '<td class="p-3 text-right font-mono-num font-extrabold text-emerald-400">' + t.avgPts + '</td>' +
+          '<td class="p-3 text-right font-mono-num font-bold text-amber-300">' + t.avgBalls + '</td>' +
+          '<td class="p-3 text-right font-mono-num font-bold text-sky-400">' + t.ballsPerCycle + '</td>' +
+          '<td class="p-3 text-right font-mono-num font-bold text-purple-400">' + t.avgS4 + '</td>' +
+          '<td class="p-3 text-right font-mono-num text-slate-300">' + t.avgFlowers + '</td>' +
+        '</tr>';
+        optsHtml += '<option value="' + t.team + '">Team ' + t.team + ' (' + t.avgBalls + ' ลูก/เกม)</option>';
+      }
+      tbody.innerHTML = rowsHtml;
+      document.getElementById('sim-team-1').innerHTML = optsHtml;
+      document.getElementById('sim-team-2').innerHTML = optsHtml;
+      if (teams.length > 1) document.getElementById('sim-team-2').selectedIndex = 1;
+      runAllianceSim();
+    }
+
+    function runAllianceSim() {
+      var teams = getTeamAverages();
+      var v1 = document.getElementById('sim-team-1').value;
+      var v2 = document.getElementById('sim-team-2').value;
+      var t1 = null, t2 = null;
+      for (var i = 0; i < teams.length; i++) {
+        if (teams[i].team === v1) t1 = teams[i];
+        if (teams[i].team === v2) t2 = teams[i];
+      }
+      if (!t1 || !t2) return;
+
+      var combPts = (t1.avgPts + t2.avgPts).toFixed(1);
+      var combBalls = (t1.avgBalls + t2.avgBalls).toFixed(1);
+      var combSwarm = (t1.avgSwarm + t2.avgSwarm).toFixed(1);
+      var swarmPct = Math.min(100, Math.round((Number(combSwarm) / 16) * 100));
+      var swarmColor = Number(combSwarm) >= 16 ? 'bg-emerald-400' : 'bg-amber-400';
+      var swarmBadge = Number(combSwarm) >= 16
+        ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold text-[10px]">✅ ได้ SWARM RP</span>'
+        : '<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold text-[10px]">❌ ต่ำกว่า 16 แต้ม</span>';
+
+      document.getElementById('sim-result').innerHTML =
+        '<div class="grid grid-cols-2 gap-2.5">' +
+          '<div class="bg-slate-900/90 p-2.5 rounded-xl border border-white/5 text-center">' +
+            '<div class="text-[10px] text-slate-400 uppercase">แต้มรวมคาดการณ์</div>' +
+            '<div class="text-xl font-mono-num font-extrabold text-emerald-400 mt-0.5">' + combPts + '</div>' +
+          '</div>' +
+          '<div class="bg-slate-900/90 p-2.5 rounded-xl border border-white/5 text-center">' +
+            '<div class="text-[10px] text-slate-400 uppercase">ลูกยิงลงรวมเฉลี่ย</div>' +
+            '<div class="text-xl font-mono-num font-extrabold text-amber-400 mt-0.5">' + combBalls + ' <span class="text-xs font-normal text-slate-400">ลูก</span></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="pt-1 space-y-1.5">' +
+          '<div class="flex justify-between items-center">' +
+            '<span class="text-slate-300">SWARM RP (Auto+End): <b class="font-mono-num text-white">' + combSwarm + ' / 16</b></span>' +
+            swarmBadge +
+          '</div>' +
+          '<div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">' +
+            '<div class="h-full ' + swarmColor + ' transition-all duration-300" style="width: ' + swarmPct + '%"></div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    function updateQueueDisplay() {
+      document.getElementById('nav-q-badge').innerText = unsyncedQueue.length;
+      document.getElementById('btn-q-count').innerText = unsyncedQueue.length;
+      document.getElementById('total-rec-badge').innerText = allRecords.length;
+      document.getElementById('local-json-preview').innerText = JSON.stringify(unsyncedQueue, null, 2);
+    }
+
+    function clearQueue() {
+      if (confirm('ล้างคิวข้อมูลที่รอส่งใช่หรือไม่?')) {
+        unsyncedQueue = [];
+        localStorage.setItem('biobuzz_v2_unsynced', '[]');
+        updateQueueDisplay();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      document.getElementById('script-url-input').value = localStorage.getItem('biobuzz_script_url') || SCRIPT_URL;
+      document.getElementById('Scout_Name').value = localStorage.getItem('biobuzz_scout_name') || '';
+      renderDualRobots();
+      updateQueueDisplay();
+      renderAnalytics();
+      fetchCloudData(true);
+    });
+  </script>
+</body>
+</html>
